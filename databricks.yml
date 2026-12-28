@@ -1,0 +1,43 @@
+# Databricks Asset Bundle: runs the reporting pipeline as one scheduled job.
+#
+#   databricks bundle validate
+#   databricks bundle deploy
+#   databricks bundle run student_feedback_pipeline
+#
+# The schedule is paused on deployment. Resume it after a successful manual run.
+bundle:
+  name: student-feedback-intelligence
+
+resources:
+  jobs:
+    student_feedback_pipeline:
+      name: student-feedback-pipeline
+      max_concurrent_runs: 1  # staging tables must not be shared by two runs
+      schedule:
+        quartz_cron_expression: "0 17 6 * * ?"
+        timezone_id: Australia/Sydney
+        pause_status: PAUSED
+      tasks:
+        - task_key: ingest_bronze
+          notebook_task:
+            notebook_path: notebooks/01_ingest_bronze.py
+        - task_key: clean_silver
+          depends_on:
+            - task_key: ingest_bronze
+          notebook_task:
+            notebook_path: notebooks/02_clean_silver.py
+        - task_key: extract_themes
+          depends_on:
+            - task_key: clean_silver
+          notebook_task:
+            notebook_path: notebooks/03_extract_themes.py
+        - task_key: build_gold
+          depends_on:
+            - task_key: extract_themes
+          notebook_task:
+            notebook_path: notebooks/04_build_gold.py
+
+targets:
+  dev:
+    mode: development
+    default: true

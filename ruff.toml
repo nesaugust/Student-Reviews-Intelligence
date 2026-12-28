@@ -1,0 +1,7 @@
+line-length = 120
+builtins = ["spark", "display", "dbutils"]
+
+[lint]
+select = ["E", "F", "I", "B"]
+# Databricks notebooks import what they need in each cell.
+per-file-ignores = { "notebooks/*.py" = ["E402", "F811", "I001", "B905"] }
